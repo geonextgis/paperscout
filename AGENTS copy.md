@@ -1,0 +1,2 @@
+# Working on PaperScout
+Read DEVELOPMENT_CHECKLIST.md and ARCHITECTURE.md before making changes. Retain the original product brief in REQUIREMENTS.md. Mark each task in progress before starting. Follow established component, database and provider contracts. Run the relevant tests and build before checking a task off. Update the checklist immediately with files, verification and outstanding limitations. Record architectural decisions here or in ARCHITECTURE.md. Keep the legacy repository read-only.

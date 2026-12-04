@@ -1,0 +1,35 @@
+name: Update research catalogue
+on:
+  schedule:
+    - cron: '17 */3 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: paperscout-ingestion
+  cancel-in-progress: false
+jobs:
+  sync:
+    if: ${{ vars.INGESTION_ENABLED == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - run: npm ci
+      - name: Discover and reconcile new papers
+        run: npm run ingest
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          SEMANTIC_SCHOLAR_API_KEY: ${{ secrets.SEMANTIC_SCHOLAR_API_KEY }}
+          OPENALEX_API_KEY: ${{ secrets.OPENALEX_API_KEY }}
+          CROSSREF_MAILTO: ${{ secrets.CROSSREF_MAILTO }}
+          UNPAYWALL_EMAIL: ${{ secrets.UNPAYWALL_EMAIL }}
+          SYNC_SOURCES: ${{ vars.SYNC_SOURCES }}
+          PUBLISHER_RSS_URLS: ${{ vars.PUBLISHER_RSS_URLS }}
+          SYNC_INTERVAL_HOURS: ${{ vars.SYNC_INTERVAL_HOURS || '24' }}
