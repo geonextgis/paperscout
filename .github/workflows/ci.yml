@@ -31,9 +31,9 @@ jobs:
       PGPASSWORD: testing
     steps:
       - uses: actions/checkout@v4
-      - run: >-
-          psql -h localhost -U scout -d scout -v ON_ERROR_STOP=1
-          -f supabase/tests/auth_stub.sql
-          -f supabase/migrations/001_workspace.sql
-          -f supabase/migrations/002_ingestion.sql
-          -f supabase/tests/workspace.sql
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm run test:db
+        env:
+          TEST_DATABASE_URL: postgresql://scout:testing@localhost:5432/scout
