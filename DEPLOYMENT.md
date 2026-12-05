@@ -39,7 +39,9 @@ Reference: https://supabase.com/docs/guides/auth/redirect-urls
 
 The frontend host does not run ingestion. The separate .github/workflows/ingestion.yml workflow uses Node 24, runs every three hours, and is gated by repository variable INGESTION_ENABLED=true. SYNC_INTERVAL_HOURS defaults to 24 for each consolidated source query.
 
-Set GitHub Actions secrets SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY. Configure applicable CROSSREF_MAILTO, SEMANTIC_SCHOLAR_API_KEY, OPENALEX_API_KEY and UNPAYWALL_EMAIL secrets. Set optional SYNC_SOURCES and PUBLISHER_RSS_URLS repository variables. Consult .env.example and scripts/ingest.ts for supported settings. Do not print credentials in workflow logs.
+In Supabase Project Settings > API Keys, create a secret API key (sb_secret_...). Set GitHub repository Settings > Secrets and variables > Actions secrets SUPABASE_URL and SUPABASE_SECRET_KEY. The workflow and worker now require SUPABASE_SECRET_KEY and no longer read SUPABASE_SERVICE_ROLE_KEY. Replace the legacy worker secret in local environments too. Never use a publishable key for ingestion or expose this privileged secret through a VITE_ variable. The worker sends it only in the apikey header, not as a JWT bearer token. See [Supabase API keys](https://supabase.com/docs/guides/getting-started/api-keys).
+
+Configure applicable CROSSREF_MAILTO, SEMANTIC_SCHOLAR_API_KEY, OPENALEX_API_KEY and UNPAYWALL_EMAIL secrets. Set optional SYNC_SOURCES and PUBLISHER_RSS_URLS repository variables. Consult .env.example and scripts/ingest.ts for supported settings. Do not print credentials in workflow logs. After a successful manual run, remove the obsolete GitHub Actions secret; retire the underlying legacy key only after checking other consumers, including the frontend's separately configured anonymous key.
 
 Run the workflow manually before relying on scheduling. Verify ingestion_runs status and ingestion_checkpoints, fresh catalogue records, provider provenance and deduplication. Keep the workflow disabled until the staging project and credentials are ready.
 

@@ -29,7 +29,8 @@ function rest(base:string,key:string):Api {
   if (url.protocol!=='https:' && !['localhost','127.0.0.1','[::1]'].includes(url.hostname)) throw new Error('Remote Supabase connections require HTTPS');
   return async <T>(path:string,method='GET',body?:unknown)=>{
     const response=await fetch(url.origin+'/rest/v1/'+path,{method,signal:AbortSignal.timeout(60000),
-      headers:{apikey:key,Authorization:'Bearer '+key,'Content-Type':'application/json'},
+      // Secret API keys are opaque, not JWT bearer tokens.
+      headers:{apikey:key,'Content-Type':'application/json'},
       body:body===undefined?undefined:JSON.stringify(body)});
     if(!response.ok) throw new Error('Database request failed ('+response.status+') for '+path.split('?')[0]);
     const data=await response.text();
@@ -93,8 +94,9 @@ export async function collect(api:Api, source:string, query:string, interval:num
   return status;
 }
 export async function runWorker(env:NodeJS.ProcessEnv=process.env) {
-  if(!env.SUPABASE_URL || !env.SUPABASE_SERVICE_ROLE_KEY) throw new Error('Set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY');
-  const api=rest(env.SUPABASE_URL,env.SUPABASE_SERVICE_ROLE_KEY);
+  if(!env.SUPABASE_URL || !env.SUPABASE_SECRET_KEY) throw new Error('Set SUPABASE_URL and SUPABASE_SECRET_KEY');
+  if(!env.SUPABASE_SECRET_KEY.startsWith('sb_secret_')) throw new Error('SUPABASE_SECRET_KEY must be a Supabase secret API key (sb_secret_...)');
+  const api=rest(env.SUPABASE_URL,env.SUPABASE_SECRET_KEY);
   const started=new Date().toISOString();
   const refresh=await api<{id:string}[]>('refresh_requests?select=id&processed_at=is.null&limit=1');
   const frequency=refresh.length || process.argv.includes('--refresh') ? 0 : positiveInt(env.SYNC_INTERVAL_HOURS,24,1,720);

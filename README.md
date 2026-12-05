@@ -18,7 +18,7 @@ Create a Supabase project and apply supabase/migrations in numerical order using
 
 Deploy dist to an HTTPS static host with SPA fallback to index.html. The browser sends the signed-in access token to PostgREST. Private data policies reside in PostgreSQL. Read ARCHITECTURE.md before changing access boundaries.
 
-Run npm run ingest with server-only SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY. The scheduled workflow in .github/workflows/ingestion.yml reads these secrets. Configure provider contact emails and keys. Shared query consolidation, ingestion leases, retries and checkpoints avoid per-user duplicate fetches.
+Run npm run ingest with server-only SUPABASE_URL and SUPABASE_SECRET_KEY (a new sb_secret_... key). The scheduled workflow in .github/workflows/ingestion.yml reads these GitHub Actions secrets; replace the old SUPABASE_SERVICE_ROLE_KEY secret with SUPABASE_SECRET_KEY. Configure provider contact emails and keys. Shared query consolidation, ingestion leases, retries and checkpoints avoid per-user duplicate fetches.
 
 ## Database verification
 

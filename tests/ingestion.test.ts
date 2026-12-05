@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { consolidate, collect, windowStart } from '../scripts/ingest';
+import { consolidate, collect, runWorker, windowStart } from '../scripts/ingest';
 import { normalizeCrossrefWork } from '../src/services/sources/crossref';
 import { enrichOpenAccess, extraSources, normalizeOpenAlex, normalizeEuropePmc, normalizeDataCite, parsePublisherFeed } from '../src/services/sources/additional';
 import { normalizeArxivEntry } from '../src/services/sources/arxiv';
@@ -65,6 +65,38 @@ describe('metadata records',()=>{
   });
 });
 describe('worker',()=>{
+  it('authenticates database reads and RPCs with a secret apikey and no bearer token',async()=>{
+    const fetch=vi.fn().mockImplementation(async()=>Response.json([]));
+    vi.stubGlobal('fetch',fetch);
+    try {
+      await runWorker({SUPABASE_URL:'https://synthetic.supabase.co',SUPABASE_SECRET_KEY:'sb_secret_synthetic_fixture',SYNC_SOURCES:'crossref'});
+      expect(fetch.mock.calls.map(c=>c[0])).toEqual([
+        'https://synthetic.supabase.co/rest/v1/refresh_requests?select=id&processed_at=is.null&limit=1',
+        'https://synthetic.supabase.co/rest/v1/rpc/discovery_queries?order=kind,query,issn&limit=200&offset=0',
+        'https://synthetic.supabase.co/rest/v1/rpc/generate_notifications'
+      ]);
+      for(const [,options] of fetch.mock.calls) {
+        const headers=new Headers(options.headers);
+        expect(headers.get('apikey')).toBe('sb_secret_synthetic_fixture');
+        expect(headers.has('authorization')).toBe(false);
+        expect(headers.get('content-type')).toBe('application/json');
+      }
+      expect(fetch.mock.calls[0][1]).toMatchObject({method:'GET',body:undefined});
+      expect(fetch.mock.calls[1][1]).toMatchObject({method:'POST',body:'{}'});
+    } finally {vi.unstubAllGlobals();}
+  });
+  it('rejects missing secrets and obsolete or public credentials before sending requests',async()=>{
+    const fetch=vi.fn();
+    vi.stubGlobal('fetch',fetch);
+    try {
+      await expect(runWorker({SUPABASE_SECRET_KEY:'sb_secret_synthetic_fixture'})).rejects.toThrow('Set SUPABASE_URL and SUPABASE_SECRET_KEY');
+      await expect(runWorker({SUPABASE_URL:'https://synthetic.supabase.co',SUPABASE_SERVICE_ROLE_KEY:'synthetic-legacy-key'})).rejects.toThrow('Set SUPABASE_URL and SUPABASE_SECRET_KEY');
+      for(const key of ['','sb_publishable_synthetic_fixture','synthetic-legacy-key']) {
+        await expect(runWorker({SUPABASE_URL:'https://synthetic.supabase.co',SUPABASE_SECRET_KEY:key})).rejects.toThrow(/SUPABASE_SECRET_KEY/);
+      }
+      expect(fetch).not.toHaveBeenCalled();
+    } finally {vi.unstubAllGlobals();}
+  });
   it('consolidates equivalent preferences and overlaps successful windows',()=>{
     expect(consolidate([{kind:'topic',query:'Crop  modelling '},{kind:'topic',query:'crop modelling'}])).toHaveLength(1);
     expect(windowStart(new Date('2026-12-01Z'),'2026-11-25T02:00:00Z',14)).toBe('2026-11-24');
